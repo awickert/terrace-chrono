@@ -70,6 +70,54 @@ def _enumerate_valid_assignments(
 # ---------------------------------------------------------------------------
 
 @dataclass
+class PhaseSelection:
+    """
+    Result of sweeping the number of latent phases K.
+
+    per_k
+        List of dicts (one per K tried), each with keys:
+        ``n_phases``, ``frac_fully_occupied`` (fraction of draws in which all
+        K phases were assigned at least one surface), ``mean_occupied``
+        (mean number of distinct occupied phases per draw), and
+        ``phase_ages_ka`` (per-phase MAP ages, oldest first).
+    suggested_k
+        Largest K whose ``frac_fully_occupied`` stays at or above
+        ``occupancy_threshold``.  This is a heuristic, not a decision: read
+        the table.  As K exceeds the number of phases the data support,
+        ``frac_fully_occupied`` falls because some phases are left empty.
+    occupancy_threshold
+        Threshold used to pick ``suggested_k``.
+    results
+        The full PhaseChronoResult for each K (keyed by K), in case the caller
+        wants the posteriors of the selected model.
+    """
+    per_k: List[Dict[str, object]]
+    suggested_k: int
+    occupancy_threshold: float
+    results: Dict[int, "PhaseChronoResult"]
+
+    def print_summary(self) -> None:
+        print(
+            "PhaseChrono.select_n_phases — phase-count sweep "
+            f"(occupancy threshold {self.occupancy_threshold:.0%})",
+            flush=True,
+        )
+        print(
+            f"  {'K':>2}  {'fully-occupied':>14}  {'mean occupied':>13}  "
+            "phase ages (ka, oldest first)",
+            flush=True,
+        )
+        for row in self.per_k:
+            ages = "  ".join(f"{a:.1f}" for a in row["phase_ages_ka"])
+            mark = "  <- suggested" if row["n_phases"] == self.suggested_k else ""
+            print(
+                f"  {row['n_phases']:>2}  {row['frac_fully_occupied']:>13.0%}  "
+                f"{row['mean_occupied']:>13.2f}  {ages}{mark}",
+                flush=True,
+            )
+
+
+@dataclass
 class PhaseChronoResult:
     """
     Posterior samples from a PhaseChrono inversion.
@@ -396,4 +444,79 @@ class PhaseChrono:
             n_phases_occupied=occ_out,
             n_accepted=n_draws,
             n_attempted=n_attempted,
+        )
+
+    # ------------------------------------------------------------------
+    # Model selection
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def select_n_phases(
+        cls,
+        surfaces: Dict[str, object],
+        elevation_ordering: List[Tuple[str, str]],
+        k_range,
+        *,
+        within_phase_sigma_yr: float = _DEFAULT_SIGMA_INTRA,
+        n_draws: int = 10_000,
+        seed: Optional[int] = None,
+        occupancy_threshold: float = 0.5,
+    ) -> PhaseSelection:
+        """
+        Sweep the number of latent phases K and report how well each is
+        supported by the surface posteriors.
+
+        For each K in ``k_range`` a PhaseChrono is built and run.  The cheap,
+        interpretable support proxy is the fraction of draws in which all K
+        phases are actually occupied: when K exceeds the number of distinct
+        age clusters the data support, some phases are routinely left empty and
+        this fraction falls.  ``suggested_k`` is the largest K whose fraction
+        stays at or above ``occupancy_threshold``.
+
+        Parameters
+        ----------
+        surfaces, elevation_ordering, within_phase_sigma_yr
+            As for the PhaseChrono constructor.
+        k_range : iterable of int
+            Phase counts to try, e.g. ``range(1, 5)`` or ``[2, 3]``.
+        n_draws, seed
+            Passed to each ``constrain`` run.
+        occupancy_threshold : float
+            Minimum ``frac_fully_occupied`` for a K to be eligible as
+            ``suggested_k``.  Default 0.5.
+
+        Returns
+        -------
+        PhaseSelection
+        """
+        per_k: List[Dict[str, object]] = []
+        results: Dict[int, PhaseChronoResult] = {}
+        for k in k_range:
+            pc = cls(
+                surfaces=surfaces,
+                elevation_ordering=elevation_ordering,
+                n_phases=k,
+                within_phase_sigma_yr=within_phase_sigma_yr,
+            )
+            res = pc.constrain(n_draws=n_draws, seed=seed)
+            results[k] = res
+            occ = res.n_phases_occupied
+            frac_full = float(np.mean(occ == k))
+            phase_ages_ka = [ps["map_ka"] for ps in res.phase_summary()]
+            per_k.append({
+                "n_phases":            k,
+                "frac_fully_occupied": frac_full,
+                "mean_occupied":       float(np.mean(occ)),
+                "phase_ages_ka":       phase_ages_ka,
+            })
+
+        eligible = [r["n_phases"] for r in per_k
+                    if r["frac_fully_occupied"] >= occupancy_threshold]
+        suggested_k = max(eligible) if eligible else min(r["n_phases"] for r in per_k)
+
+        return PhaseSelection(
+            per_k=per_k,
+            suggested_k=suggested_k,
+            occupancy_threshold=occupancy_threshold,
+            results=results,
         )

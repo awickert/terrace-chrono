@@ -290,10 +290,55 @@ class TestReproducibility:
 
 
 # ---------------------------------------------------------------------------
+# select_n_phases
+# ---------------------------------------------------------------------------
+
+class TestSelectNPhases:
+    """Two well-separated age clusters should favour K=2 over K=3."""
+
+    @pytest.fixture(scope="class")
+    def selection(self):
+        from terrace_chrono import PhaseChrono
+        from terrace_chrono.terrace_chrono import OSLSurface
+        # Two old (~17 ka) and two young (~10 ka) surfaces: two clusters.
+        surfaces = {
+            "A": OSLSurface(17_000, 400, seed=1),
+            "B": OSLSurface(16_800, 400, seed=2),
+            "C": OSLSurface(10_000, 400, seed=3),
+            "D": OSLSurface(9_800, 400, seed=4),
+        }
+        order = [("A", "C"), ("B", "C"), ("C", "D")]
+        return PhaseChrono.select_n_phases(
+            surfaces, order, k_range=range(1, 4),
+            within_phase_sigma_yr=300, n_draws=4000, seed=5,
+        )
+
+    def test_one_row_per_k(self, selection):
+        assert [r["n_phases"] for r in selection.per_k] == [1, 2, 3]
+
+    def test_results_keyed_by_k(self, selection):
+        assert set(selection.results.keys()) == {1, 2, 3}
+
+    def test_full_occupancy_falls_with_excess_k(self, selection):
+        frac = {r["n_phases"]: r["frac_fully_occupied"] for r in selection.per_k}
+        # K=1 trivially fully occupied; K=3 should be much less so than K=2
+        assert frac[1] == pytest.approx(1.0)
+        assert frac[3] < frac[2]
+
+    def test_suggested_k_is_two(self, selection):
+        assert selection.suggested_k == 2
+
+    def test_phase_ages_recorded(self, selection):
+        for row in selection.per_k:
+            assert len(row["phase_ages_ka"]) == row["n_phases"]
+
+
+# ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
 def test_importable_from_top_level():
-    from terrace_chrono import PhaseChrono, PhaseChronoResult
+    from terrace_chrono import PhaseChrono, PhaseChronoResult, PhaseSelection
     assert PhaseChrono is not None
     assert PhaseChronoResult is not None
+    assert PhaseSelection is not None

@@ -30,7 +30,7 @@ from hidy_depth_profile import (
 
 # Terrace ordering and phase-clustering tools
 from .terrace_chrono import TerraceChrono, TerraChronoResult, OSLSurface
-from .phase_chrono import PhaseChrono, PhaseChronoResult
+from .phase_chrono import PhaseChrono, PhaseChronoResult, PhaseSelection
 
 # Shared statistics: point estimates and the ¹⁰Be/external consistency check
 from .stats import (
@@ -55,6 +55,7 @@ __all__ = [
     "OSLSurface",
     "PhaseChrono",
     "PhaseChronoResult",
+    "PhaseSelection",
     # Statistics
     "hist_map",
     "map_age",
