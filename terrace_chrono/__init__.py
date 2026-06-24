@@ -32,6 +32,16 @@ from hidy_depth_profile import (
 from .terrace_chrono import TerraceChrono, TerraChronoResult, OSLSurface
 from .phase_chrono import PhaseChrono, PhaseChronoResult
 
+# Shared statistics: point estimates and the ¹⁰Be/external consistency check
+from .stats import (
+    hist_map,
+    map_age,
+    iter_constraints,
+    consistency_check,
+    ConsistencyResult,
+    ConstraintCheck,
+)
+
 __version__ = "0.1.0"
 __all__ = [
     # ¹⁰Be
@@ -45,4 +55,11 @@ __all__ = [
     "OSLSurface",
     "PhaseChrono",
     "PhaseChronoResult",
+    # Statistics
+    "hist_map",
+    "map_age",
+    "iter_constraints",
+    "consistency_check",
+    "ConsistencyResult",
+    "ConstraintCheck",
 ]

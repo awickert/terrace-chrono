@@ -34,6 +34,8 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+from .stats import hist_map
+
 
 _DEFAULT_SIGMA_INTRA: float = 300.0   # yr
 _N_SUB: int = 2_000                   # pool size used for weight computation
@@ -121,10 +123,8 @@ class PhaseChronoResult:
                 }
                 continue
             n_bins = min(50, max(2, len(arr) // 5))
-            counts, edges = np.histogram(arr, bins=n_bins)
-            centres = 0.5 * (edges[:-1] + edges[1:])
             out[name] = {
-                "map_ka":          float(centres[np.argmax(counts)]) / 1e3,
+                "map_ka":          hist_map(arr, n_bins=n_bins) / 1e3,
                 "sigma2_minus_ka": float(np.percentile(arr, 2.3))   / 1e3,
                 "sigma2_plus_ka":  float(np.percentile(arr, 97.7))  / 1e3,
             }
@@ -140,11 +140,9 @@ class PhaseChronoResult:
         for k in range(K):
             arr = self.phase_ages[:, k]
             n_bins = min(50, max(2, len(arr) // 5))
-            counts, edges = np.histogram(arr, bins=n_bins)
-            centres = 0.5 * (edges[:-1] + edges[1:])
             occ = float(np.mean(np.any(asgn_stack == k, axis=1)))
             out.append({
-                "map_ka":          float(centres[np.argmax(counts)]) / 1e3,
+                "map_ka":          hist_map(arr, n_bins=n_bins) / 1e3,
                 "sigma2_minus_ka": float(np.percentile(arr, 2.3))   / 1e3,
                 "sigma2_plus_ka":  float(np.percentile(arr, 97.7))  / 1e3,
                 "occupancy":       occ,

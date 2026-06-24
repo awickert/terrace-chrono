@@ -23,6 +23,8 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+from .stats import hist_map
+
 
 def _age_array(result) -> np.ndarray:
     """Extract the accepted age array from a Results, JointResults, or OSLSurface."""
@@ -94,10 +96,8 @@ class TerraChronoResult:
                     "sigma2_plus_ka": float("nan"),
                 }
                 continue
-            counts, edges = np.histogram(arr, bins=min(50, len(arr) // 5 + 2))
-            centres = 0.5 * (edges[:-1] + edges[1:])
             out[name] = {
-                "map_ka":          float(centres[np.argmax(counts)]) / 1e3,
+                "map_ka":          hist_map(arr, n_bins=min(50, len(arr) // 5 + 2)) / 1e3,
                 "sigma2_minus_ka": float(np.percentile(arr, 2.3))  / 1e3,
                 "sigma2_plus_ka":  float(np.percentile(arr, 97.7)) / 1e3,
             }

@@ -9,6 +9,7 @@ description = "Joint ordering and latent-phase clustering of surface age posteri
 requires-python = ">=3.10"
 dependencies = [
     "numpy",
+    "scipy",
     "hidy-depth-profile",
 ]
 
