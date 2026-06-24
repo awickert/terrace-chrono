@@ -42,6 +42,9 @@ from .stats import (
     ConstraintCheck,
 )
 
+# Plotting
+from .plotting import plot_age_pdfs
+
 __version__ = "0.1.0"
 __all__ = [
     # ¹⁰Be
@@ -63,4 +66,6 @@ __all__ = [
     "consistency_check",
     "ConsistencyResult",
     "ConstraintCheck",
+    # Plotting
+    "plot_age_pdfs",
 ]

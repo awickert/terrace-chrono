@@ -14,7 +14,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov"]
+plot = ["matplotlib"]
+dev = ["pytest", "pytest-cov", "matplotlib"]
 
 [tool.setuptools.packages.find]
 where = ["."]
