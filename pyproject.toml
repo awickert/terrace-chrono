@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "terrace-chrono"
+version = "0.1.0"
+description = "Joint ordering and latent-phase clustering of surface age posteriors for terrace chronology"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "hidy-depth-profile",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["terrace_chrono*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
