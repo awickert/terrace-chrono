@@ -145,14 +145,15 @@ class TerraceChrono:
     -------
     ::
 
-        # T1 > T2 > (T3 = T3' inverted jointly)
-        joint_t3 = JointSimulator({"T3": settings_T3, "T3p": settings_T3p}).run()
-        r_t1 = MonteCarloSimulator(settings_T1).run()
+        # Oldest to youngest: T3 > T2 > (T1 = T1' inverted jointly).
+        # T-numbers increase with age (T1 = lowest, youngest terrace).
+        joint_t1 = JointSimulator({"T1": settings_T1, "T1p": settings_T1p}).run()
+        r_t3 = MonteCarloSimulator(settings_T3).run()
         r_t2 = MonteCarloSimulator(settings_T2).run()
 
         tc = TerraceChrono(
-            surfaces={"T1": r_t1, "T2": r_t2, "T3": joint_t3},
-            ordering_constraints=[("T1", "T2"), ("T2", "T3")],
+            surfaces={"T3": r_t3, "T2": r_t2, "T1": joint_t1},
+            ordering_constraints=[("T3", "T2"), ("T2", "T1")],
         )
         result = tc.constrain(n_draws=10_000, seed=42)
         result.print_summary()

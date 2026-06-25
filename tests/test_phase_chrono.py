@@ -253,13 +253,14 @@ class TestOSLSurfaceInput:
         from terrace_chrono.phase_chrono import PhaseChrono
         from terrace_chrono.terrace_chrono import OSLSurface
         from hidy_depth_profile.simulator import MonteCarloSimulator
-        t1 = OSLSurface(mean_yr=19_000, sigma_yr=900, seed=1)
+        t_old = OSLSurface(mean_yr=19_000, sigma_yr=900, seed=1)
         r = MonteCarloSimulator(
             _make_settings(_CONC_OLD_A, _DEPTHS_A, 200)
         ).run(seed=2)
+        # T2 sits above and predates T1 (T1 = lower, younger terrace)
         pc = PhaseChrono(
-            surfaces={"T1": t1, "T2": r},
-            elevation_ordering=[("T1", "T2")],
+            surfaces={"T2": t_old, "T1": r},
+            elevation_ordering=[("T2", "T1")],
             n_phases=2,
         )
         result = pc.constrain(n_draws=200, seed=3)
@@ -277,9 +278,9 @@ class TestReproducibility:
         from terrace_chrono.phase_chrono import PhaseChrono
         from terrace_chrono.terrace_chrono import OSLSurface
         make = lambda: PhaseChrono(
-            surfaces={"T1": OSLSurface(14_000, 800, seed=0),
-                      "T2": OSLSurface(10_000, 600, seed=0)},
-            elevation_ordering=[("T1", "T2")],
+            surfaces={"T2": OSLSurface(14_000, 800, seed=0),
+                      "T1": OSLSurface(10_000, 600, seed=0)},
+            elevation_ordering=[("T2", "T1")],
             n_phases=2,
         ).constrain(n_draws=100, seed=7)
         r1 = make()
@@ -300,13 +301,14 @@ class TestSelectNPhases:
         from terrace_chrono import PhaseChrono
         from terrace_chrono.terrace_chrono import OSLSurface
         # Two old (~18 ka) and two young (~9 ka) surfaces: two clusters.
+        # T-numbers increase with age (T1 = lowest, youngest terrace).
         surfaces = {
-            "T1": OSLSurface(18_000, 400, seed=1),
-            "T2": OSLSurface(17_800, 400, seed=2),
-            "T3": OSLSurface(9_000, 400, seed=3),
-            "T4": OSLSurface(8_800, 400, seed=4),
+            "T4": OSLSurface(18_000, 400, seed=1),
+            "T3": OSLSurface(17_800, 400, seed=2),
+            "T2": OSLSurface(9_000, 400, seed=3),
+            "T1": OSLSurface(8_800, 400, seed=4),
         }
-        order = [("T1", "T3"), ("T2", "T3"), ("T3", "T4")]
+        order = [("T4", "T2"), ("T3", "T2"), ("T2", "T1")]
         return PhaseChrono.select_n_phases(
             surfaces, order, k_range=range(1, 4),
             within_phase_sigma_yr=300, n_draws=4000, seed=5,

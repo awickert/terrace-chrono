@@ -144,30 +144,32 @@ class TestOSLSurface:
         from hidy_depth_profile.simulator import MonteCarloSimulator
         from terrace_chrono import OSLSurface, TerraceChrono
 
-        t1 = OSLSurface(mean_yr=22000, sigma_yr=900, seed=3)
+        t_old = OSLSurface(mean_yr=22000, sigma_yr=900, seed=3)
         r = MonteCarloSimulator(_make_settings(_CONC_OLD, _DEPTHS_A, 300)).run(seed=4)
 
+        # T2 sits above and predates T1 (T1 = lower, younger terrace)
         tc = TerraceChrono(
-            surfaces={"T1": t1, "T2": r},
-            ordering_constraints=[("T1", "T2")],
+            surfaces={"T2": t_old, "T1": r},
+            ordering_constraints=[("T2", "T1")],
         )
         result = tc.constrain(n_draws=300, seed=5)
         assert result.n_accepted == 300
-        assert np.all(result.ages["T1"] > result.ages["T2"])
+        assert np.all(result.ages["T2"] > result.ages["T1"])
 
     def test_osl_surface_tightens_upper_tail(self):
         from hidy_depth_profile.simulator import MonteCarloSimulator
         from terrace_chrono import OSLSurface, TerraceChrono
 
-        t1 = OSLSurface(mean_yr=16000, sigma_yr=200, n_pool=100_000, seed=6)
+        t_old = OSLSurface(mean_yr=16000, sigma_yr=200, n_pool=100_000, seed=6)
         r = MonteCarloSimulator(_make_settings(_CONC_OLD, _DEPTHS_A, 500)).run(seed=7)
 
+        # T2 (above) predates T1; ordering truncates T1's upper tail
         tc = TerraceChrono(
-            surfaces={"T1": t1, "T2": r},
-            ordering_constraints=[("T1", "T2")],
+            surfaces={"T2": t_old, "T1": r},
+            ordering_constraints=[("T2", "T1")],
         )
         result = tc.constrain(n_draws=300, seed=8)
-        assert np.all(result.ages["T2"] < 16000 + 4 * 200)
+        assert np.all(result.ages["T1"] < 16000 + 4 * 200)
 
 
 # ---------------------------------------------------------------------------
