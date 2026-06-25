@@ -16,31 +16,32 @@ import terrace_chrono as tc
 
 @pytest.fixture
 def surfaces():
+    # Invented ages, not derived from any real study.
     return {
-        "UTF": tc.OSLSurface(15680, 1750, seed=1),
-        "LTF": tc.OSLSurface(13000, 500, seed=2),
-        "SC":  tc.OSLSurface(11500, 400, seed=3),
+        "T1": tc.OSLSurface(16000, 1500, seed=1),
+        "T2": tc.OSLSurface(13000, 500, seed=2),
+        "T3": tc.OSLSurface(11500, 400, seed=3),
     }
 
 
 def test_returns_fig_and_axes(surfaces):
-    fig, axes = tc.plot_age_pdfs(surfaces, order=["UTF", "LTF", "SC"])
+    fig, axes = tc.plot_age_pdfs(surfaces, order=["T1", "T2", "T3"])
     assert len(axes) == 3
     matplotlib.pyplot.close(fig)
 
 
 def test_single_surface_axes_is_list():
-    fig, axes = tc.plot_age_pdfs({"UTF": tc.OSLSurface(15000, 1000, seed=1)})
+    fig, axes = tc.plot_age_pdfs({"T1": tc.OSLSurface(15000, 1000, seed=1)})
     assert len(axes) == 1
     matplotlib.pyplot.close(fig)
 
 
 def test_with_constrained_result(surfaces):
     chrono = tc.TerraceChrono(
-        surfaces, [("UTF", "LTF"), ("LTF", "SC")],
+        surfaces, [("T1", "T2"), ("T2", "T3")],
     ).constrain(n_draws=2000, seed=4)
     fig, axes = tc.plot_age_pdfs(surfaces, constrained=chrono,
-                                 order=["UTF", "LTF", "SC"])
+                                 order=["T1", "T2", "T3"])
     assert len(axes) == 3
     matplotlib.pyplot.close(fig)
 
@@ -48,17 +49,17 @@ def test_with_constrained_result(surfaces):
 def test_with_settings_constraints(surfaces):
     fig, axes = tc.plot_age_pdfs(
         surfaces,
-        constraints={"UTF": [("max", _DistParam("normal", [15680, 1750]))]},
-        order=["UTF", "LTF", "SC"],
+        constraints={"T1": [("max", _DistParam("normal", [16000, 1500]))]},
+        order=["T1", "T2", "T3"],
     )
     assert len(axes) == 3
     matplotlib.pyplot.close(fig)
 
 
 def test_constrained_dict_accepted(surfaces):
-    ages = {"UTF": np.full(1000, 15000.0) + np.random.default_rng(0).normal(0, 100, 1000)}
+    ages = {"T1": np.full(1000, 15000.0) + np.random.default_rng(0).normal(0, 100, 1000)}
     fig, axes = tc.plot_age_pdfs(surfaces, constrained=ages,
-                                 order=["UTF", "LTF", "SC"])
+                                 order=["T1", "T2", "T3"])
     assert len(axes) == 3
     matplotlib.pyplot.close(fig)
 

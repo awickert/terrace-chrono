@@ -16,9 +16,9 @@ from hidy_depth_profile.settings import ProfileSettings, _DistParam
 
 def _make_settings(concentrations, depths, n_solutions=300):
     s = ProfileSettings()
-    s.latitude = 46.4
-    s.longitude = -91.7
-    s.elevation = 345.0
+    s.latitude = 56.4977     # Dull, Scotland — whimsical, fully synthetic site
+    s.longitude = -3.9956
+    s.elevation = 220.0
     s.production_scheme = "constant"
     s.constant_rate = 5.3
     s.production_error = _DistParam("constant", [5.3])
@@ -41,8 +41,10 @@ def _make_settings(concentrations, depths, n_solutions=300):
     return s
 
 
-_CONC_OLD = [90000.0, 63000.0, 44000.0]
-_CONC_YNG = [45000.0, 31000.0, 22000.0]
+# Invented concentrations producing two clearly separated clusters
+# (older ~18 ka, younger ~9 ka).  Not derived from any real study.
+_CONC_OLD = [95000.0, 67000.0, 47000.0]
+_CONC_YNG = [48000.0, 34000.0, 24000.0]
 _DEPTHS_A  = [2.5, 32.5, 62.5]
 _DEPTHS_B  = [5.0, 35.0, 65.0]
 
@@ -130,42 +132,42 @@ class TestOSLSurface:
 
     def test_age_attribute_shape(self):
         from terrace_chrono import OSLSurface
-        surf = OSLSurface(mean_yr=17000, sigma_yr=900, n_pool=5000, seed=1)
+        surf = OSLSurface(mean_yr=19000, sigma_yr=900, n_pool=5000, seed=1)
         assert surf.age.shape == (5000,)
 
     def test_age_mean_close_to_input(self):
         from terrace_chrono import OSLSurface
-        surf = OSLSurface(mean_yr=17000, sigma_yr=900, n_pool=100_000, seed=2)
-        assert abs(surf.age.mean() - 17000) < 50
+        surf = OSLSurface(mean_yr=19000, sigma_yr=900, n_pool=100_000, seed=2)
+        assert abs(surf.age.mean() - 19000) < 50
 
     def test_usable_in_terrace_chrono(self):
         from hidy_depth_profile.simulator import MonteCarloSimulator
         from terrace_chrono import OSLSurface, TerraceChrono
 
-        utf = OSLSurface(mean_yr=17000, sigma_yr=900, seed=3)
+        t1 = OSLSurface(mean_yr=22000, sigma_yr=900, seed=3)
         r = MonteCarloSimulator(_make_settings(_CONC_OLD, _DEPTHS_A, 300)).run(seed=4)
 
         tc = TerraceChrono(
-            surfaces={"UTF": utf, "LTF": r},
-            ordering_constraints=[("UTF", "LTF")],
+            surfaces={"T1": t1, "T2": r},
+            ordering_constraints=[("T1", "T2")],
         )
         result = tc.constrain(n_draws=300, seed=5)
         assert result.n_accepted == 300
-        assert np.all(result.ages["UTF"] > result.ages["LTF"])
+        assert np.all(result.ages["T1"] > result.ages["T2"])
 
     def test_osl_surface_tightens_upper_tail(self):
         from hidy_depth_profile.simulator import MonteCarloSimulator
         from terrace_chrono import OSLSurface, TerraceChrono
 
-        utf = OSLSurface(mean_yr=15000, sigma_yr=200, n_pool=100_000, seed=6)
+        t1 = OSLSurface(mean_yr=16000, sigma_yr=200, n_pool=100_000, seed=6)
         r = MonteCarloSimulator(_make_settings(_CONC_OLD, _DEPTHS_A, 500)).run(seed=7)
 
         tc = TerraceChrono(
-            surfaces={"UTF": utf, "LTF": r},
-            ordering_constraints=[("UTF", "LTF")],
+            surfaces={"T1": t1, "T2": r},
+            ordering_constraints=[("T1", "T2")],
         )
         result = tc.constrain(n_draws=300, seed=8)
-        assert np.all(result.ages["LTF"] < 15000 + 4 * 200)
+        assert np.all(result.ages["T2"] < 16000 + 4 * 200)
 
 
 # ---------------------------------------------------------------------------

@@ -18,9 +18,9 @@ import terrace_chrono as tc
 
 def _make_settings(concentrations, depths, n_solutions=300):
     s = ProfileSettings()
-    s.latitude = 46.4
-    s.longitude = -91.7
-    s.elevation = 345.0
+    s.latitude = 56.4977     # Dull, Scotland — whimsical, fully synthetic site
+    s.longitude = -3.9956
+    s.elevation = 220.0
     s.production_scheme = "constant"
     s.constant_rate = 5.3
     s.production_error = _DistParam("constant", [5.3])
@@ -43,9 +43,10 @@ def _make_settings(concentrations, depths, n_solutions=300):
     return s
 
 
-_CONC_A = [66000.0, 46000.0, 32000.0]
+# Invented concentrations (~13 ka), not derived from any real study.
+_CONC_A = [70000.0, 49000.0, 34000.0]
 _DEPTHS_A = [2.5, 32.5, 62.5]
-_CONC_B = [64000.0, 45000.0, 31500.0]
+_CONC_B = [68000.0, 48000.0, 33500.0]
 _DEPTHS_B = [5.0, 35.0, 65.0]
 
 
@@ -82,9 +83,9 @@ class TestMapAge:
         assert tc.map_age(r) == pytest.approx(r.pdf_age.map_value)
 
     def test_histogram_fallback_for_pool(self):
-        osl = tc.OSLSurface(15000, 1000, seed=1)
+        osl = tc.OSLSurface(16000, 1000, seed=1)
         # No pdf_age → histogram mode of the pool, near the OSL mean
-        assert abs(tc.map_age(osl) - 15000) < 300
+        assert abs(tc.map_age(osl) - 16000) < 300
 
     def test_raises_without_age_or_pdf(self):
         class Empty:
@@ -148,14 +149,14 @@ class TestConsistencyCheck:
         assert cr.map_yr == pytest.approx(tc.hist_map(r_unc.age), rel=0.05)
 
     def test_joint_collects_constraints_from_all_members(self):
-        sR = _make_settings(_CONC_B, _DEPTHS_B)
-        sD = _make_settings(_CONC_A, _DEPTHS_A)
-        sR.age_max_constraint  = _DistParam("normal", [11600, 100])
-        sD.age_max_constraints = [_DistParam("normal", [13170, 1480])]
-        cr = tc.consistency_check({"R": sR, "D": sD}, seed=2)
+        s1 = _make_settings(_CONC_B, _DEPTHS_B)
+        s2 = _make_settings(_CONC_A, _DEPTHS_A)
+        s1.age_max_constraint  = _DistParam("normal", [10000, 100])
+        s2.age_max_constraints = [_DistParam("normal", [12500, 1500])]
+        cr = tc.consistency_check({"T1a": s1, "T1b": s2}, seed=2)
         sources = {c.source for c in cr.checks}
-        assert sources == {"R", "D"}
-        assert cr.name == "R_D"
+        assert sources == {"T1a", "T1b"}
+        assert cr.name == "T1a_T1b"
 
     def test_flag_thresholds(self):
         c_ok       = tc.ConstraintCheck("max", 12000, 400, pull=0.5, sigma_ratio=0.3)

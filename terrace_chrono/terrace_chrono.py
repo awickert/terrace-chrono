@@ -145,14 +145,14 @@ class TerraceChrono:
     -------
     ::
 
-        # LTF > SC > (RR = D inverted jointly)
-        joint_rrd = JointSimulator({"RR": settings_RR, "D": settings_D}).run()
-        r_ltf = MonteCarloSimulator(settings_LTF).run()
-        r_sc  = MonteCarloSimulator(settings_SC).run()
+        # T1 > T2 > (T3 = T3' inverted jointly)
+        joint_t3 = JointSimulator({"T3": settings_T3, "T3p": settings_T3p}).run()
+        r_t1 = MonteCarloSimulator(settings_T1).run()
+        r_t2 = MonteCarloSimulator(settings_T2).run()
 
         tc = TerraceChrono(
-            surfaces={"LTF": r_ltf, "SC": r_sc, "RR_D": joint_rrd},
-            ordering_constraints=[("LTF", "SC"), ("SC", "RR_D")],
+            surfaces={"T1": r_t1, "T2": r_t2, "T3": joint_t3},
+            ordering_constraints=[("T1", "T2"), ("T2", "T3")],
         )
         result = tc.constrain(n_draws=10_000, seed=42)
         result.print_summary()

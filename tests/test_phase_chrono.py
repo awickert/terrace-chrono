@@ -3,7 +3,7 @@ Tests for PhaseChrono and PhaseChronoResult.
 
 Uses the same constant-production helper as test_joint_simulator.py.
 Concentrations are chosen to produce two clearly separated age clusters
-(~17 ka vs ~10 ka) so that phase assignment tests are unambiguous.
+(~18 ka vs ~9 ka) so that phase assignment tests are unambiguous.
 """
 import numpy as np
 import pytest
@@ -17,9 +17,9 @@ from hidy_depth_profile.settings import ProfileSettings, _DistParam
 
 def _make_settings(concentrations, depths, n_solutions=200):
     s = ProfileSettings()
-    s.latitude = 46.4
-    s.longitude = -91.7
-    s.elevation = 345.0
+    s.latitude = 56.4977     # Dull, Scotland — whimsical, fully synthetic site
+    s.longitude = -3.9956
+    s.elevation = 220.0
     s.production_scheme = "constant"
     s.constant_rate = 5.3
     s.production_error = _DistParam("constant", [5.3])
@@ -42,12 +42,13 @@ def _make_settings(concentrations, depths, n_solutions=200):
     return s
 
 
-# Old surfaces (~17 ka): high concentrations
-_CONC_OLD_A = [90_000.0, 63_000.0, 44_000.0]
-_CONC_OLD_B = [88_000.0, 62_000.0, 43_500.0]
-# Young surfaces (~10 ka): roughly half the concentrations
-_CONC_YNG_A = [47_000.0, 33_000.0, 23_000.0]
-_CONC_YNG_B = [45_000.0, 31_500.0, 22_000.0]
+# Invented concentrations, not derived from any real study.
+# Old surfaces (~18 ka): high concentrations
+_CONC_OLD_A = [95_000.0, 67_000.0, 47_000.0]
+_CONC_OLD_B = [93_000.0, 66_000.0, 46_500.0]
+# Young surfaces (~9 ka): roughly half the concentrations
+_CONC_YNG_A = [48_000.0, 34_000.0, 24_000.0]
+_CONC_YNG_B = [46_000.0, 33_000.0, 23_000.0]
 _DEPTHS_A = [2.5, 32.5, 62.5]
 _DEPTHS_B = [5.0, 35.0, 65.0]
 
@@ -252,13 +253,13 @@ class TestOSLSurfaceInput:
         from terrace_chrono.phase_chrono import PhaseChrono
         from terrace_chrono.terrace_chrono import OSLSurface
         from hidy_depth_profile.simulator import MonteCarloSimulator
-        utf = OSLSurface(mean_yr=17_000, sigma_yr=900, seed=1)
+        t1 = OSLSurface(mean_yr=19_000, sigma_yr=900, seed=1)
         r = MonteCarloSimulator(
             _make_settings(_CONC_OLD_A, _DEPTHS_A, 200)
         ).run(seed=2)
         pc = PhaseChrono(
-            surfaces={"UTF": utf, "LTF": r},
-            elevation_ordering=[("UTF", "LTF")],
+            surfaces={"T1": t1, "T2": r},
+            elevation_ordering=[("T1", "T2")],
             n_phases=2,
         )
         result = pc.constrain(n_draws=200, seed=3)
@@ -275,18 +276,16 @@ class TestReproducibility:
     def test_same_seed_same_output(self):
         from terrace_chrono.phase_chrono import PhaseChrono
         from terrace_chrono.terrace_chrono import OSLSurface
-        s1 = OSLSurface(14_000, 800, seed=0)
-        s2 = OSLSurface(10_000, 600, seed=0)
         make = lambda: PhaseChrono(
-            surfaces={"A": OSLSurface(14_000, 800, seed=0),
-                      "B": OSLSurface(10_000, 600, seed=0)},
-            elevation_ordering=[("A", "B")],
+            surfaces={"T1": OSLSurface(14_000, 800, seed=0),
+                      "T2": OSLSurface(10_000, 600, seed=0)},
+            elevation_ordering=[("T1", "T2")],
             n_phases=2,
         ).constrain(n_draws=100, seed=7)
         r1 = make()
         r2 = make()
         np.testing.assert_array_equal(r1.phase_ages, r2.phase_ages)
-        np.testing.assert_array_equal(r1.ages["A"], r2.ages["A"])
+        np.testing.assert_array_equal(r1.ages["T1"], r2.ages["T1"])
 
 
 # ---------------------------------------------------------------------------
@@ -300,14 +299,14 @@ class TestSelectNPhases:
     def selection(self):
         from terrace_chrono import PhaseChrono
         from terrace_chrono.terrace_chrono import OSLSurface
-        # Two old (~17 ka) and two young (~10 ka) surfaces: two clusters.
+        # Two old (~18 ka) and two young (~9 ka) surfaces: two clusters.
         surfaces = {
-            "A": OSLSurface(17_000, 400, seed=1),
-            "B": OSLSurface(16_800, 400, seed=2),
-            "C": OSLSurface(10_000, 400, seed=3),
-            "D": OSLSurface(9_800, 400, seed=4),
+            "T1": OSLSurface(18_000, 400, seed=1),
+            "T2": OSLSurface(17_800, 400, seed=2),
+            "T3": OSLSurface(9_000, 400, seed=3),
+            "T4": OSLSurface(8_800, 400, seed=4),
         }
-        order = [("A", "C"), ("B", "C"), ("C", "D")]
+        order = [("T1", "T3"), ("T2", "T3"), ("T3", "T4")]
         return PhaseChrono.select_n_phases(
             surfaces, order, k_range=range(1, 4),
             within_phase_sigma_yr=300, n_draws=4000, seed=5,
